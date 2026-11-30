@@ -1,0 +1,10 @@
+# Design Notes — Products API (Tutorial 7)
+
+## (a) Modularity
+I applied the Dependency Inversion Principle and separated storage logic from business logic across `ProductRepository.java`, `InMemoryProductRepository.java`, and `ProductService.java`. In `ProductRepository.java`, I defined the interface contract (`findAll`, `findById`, `save`, `delete`), while `InMemoryProductRepository.java` now handles the `Map<Long, Product>` store, `nextId` generation, and initial seed products. Instead of `ProductService.java` holding its own list, it now takes `ProductRepository` through its `public ProductService(ProductRepository repository)` constructor.
+
+## (b) Testability
+In a unit test, I can now instantiate `new ProductService(fakeRepo)` directly in Java without booting up Spring or hitting HTTP endpoints in `ProductController.java`. By passing a simple fake or stub implementation of `ProductRepository`, I can isolate and test methods like `findAll()`, `findById(id)`, `addProduct(product)`, and `deleteProduct(id)`. For example, I can test that `ProductService.findById(999L)` throws `ProductNotFoundException` just by having a fake repository return `Optional.empty()`, rather than depending on the seed data inside `InMemoryProductRepository.java`.
+
+## (c) The Swap Test
+If I switched to a real database, I would create a new `@Repository` implementation class (such as `JdbcProductRepository.java` inside `uk.ac.westminster.products_api.repository`) implementing `ProductRepository.java` with SQL queries, replacing the `Map<Long, Product>` store and seed block in `InMemoryProductRepository.java`. Meanwhile, `ProductService.java` (its `ProductService(ProductRepository repository)` constructor and service methods) and `ProductController.java` (its `@RequestMapping("/products")` endpoints) would not require any code changes at all.
